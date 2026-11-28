@@ -1,10 +1,16 @@
 local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
+local RunService = game:GetService("RunService") -- Добавлено для NoClip
 local LocalPlayer = Players.LocalPlayer
 
+-- Переменные для чамсов
 local chamsEnabled = false
 local activeChams = {}
-local currentColor = Color3.fromRGB(0, 150, 255) -- Синий по умолчанию
+local currentColor = Color3.fromRGB(0, 150, 255)
+
+-- Переменные для NoClip
+local noclipEnabled = false
+local noclipConnection = nil
 
 -- Создание GUI
 local screenGui = Instance.new("ScreenGui")
@@ -128,7 +134,8 @@ local function makeTabButton(text, order)
 end
 
 local functionsTab = makeTabButton("Functions", 1)
-local creditsTab = makeTabButton("Credits", 2)
+local playerTab = makeTabButton("Player", 2) -- Новая вкладка
+local creditsTab = makeTabButton("Credits", 3)
 
 -- Страницы
 local functionsPage = Instance.new("Frame")
@@ -138,6 +145,14 @@ functionsPage.BackgroundTransparency = 1
 functionsPage.Visible = true
 functionsPage.Parent = contentFrame
 
+-- Страница Player (для NoClip)
+local playerPage = Instance.new("Frame")
+playerPage.Size = UDim2.new(1, -16, 1, -16)
+playerPage.Position = UDim2.new(0, 8, 0, 8)
+playerPage.BackgroundTransparency = 1
+playerPage.Visible = false
+playerPage.Parent = contentFrame
+
 local creditsPage = Instance.new("Frame")
 creditsPage.Size = UDim2.new(1, -16, 1, -16)
 creditsPage.Position = UDim2.new(0, 8, 0, 8)
@@ -145,7 +160,9 @@ creditsPage.BackgroundTransparency = 1
 creditsPage.Visible = false
 creditsPage.Parent = contentFrame
 
--- Кнопка включения чамсов
+-- ==========================================
+-- ВКЛАДКА FUNCTIONS (Чамсы)
+-- ==========================================
 local toggleChamsBtn = Instance.new("TextButton")
 toggleChamsBtn.Size = UDim2.new(1, 0, 0, 36)
 toggleChamsBtn.Position = UDim2.new(0, 0, 0, 0)
@@ -162,7 +179,6 @@ local toggleCorner = Instance.new("UICorner")
 toggleCorner.CornerRadius = UDim.new(0, 5)
 toggleCorner.Parent = toggleChamsBtn
 
--- Заголовок для цветов
 local colorLabel = Instance.new("TextLabel")
 colorLabel.Size = UDim2.new(1, 0, 0, 22)
 colorLabel.Position = UDim2.new(0, 0, 0, 48)
@@ -175,9 +191,6 @@ colorLabel.TextXAlignment = Enum.TextXAlignment.Left
 colorLabel.AutoLocalize = false
 colorLabel.Parent = functionsPage
 
--- ==========================================
--- СЕТКА С ГОТОВЫМИ ЦВЕТАМИ
--- ==========================================
 local colorContainer = Instance.new("Frame")
 colorContainer.Size = UDim2.new(1, 0, 0, 80)
 colorContainer.Position = UDim2.new(0, 0, 0, 75)
@@ -191,16 +204,10 @@ grid.SortOrder = Enum.SortOrder.LayoutOrder
 grid.Parent = colorContainer
 
 local colors = {
-    Color3.fromRGB(255, 0, 0),   -- Красный
-    Color3.fromRGB(0, 255, 0),   -- Зеленый
-    Color3.fromRGB(0, 0, 255),   -- Синий
-    Color3.fromRGB(255, 255, 0), -- Желтый
-    Color3.fromRGB(255, 0, 255), -- Розовый
-    Color3.fromRGB(0, 255, 255), -- Голубой
-    Color3.fromRGB(255, 255, 255),-- Белый
-    Color3.fromRGB(150, 150, 150),-- Серый
-    Color3.fromRGB(0, 0, 0),     -- Черный
-    Color3.fromRGB(255, 165, 0)  -- Оранжевый
+    Color3.fromRGB(255, 0, 0), Color3.fromRGB(0, 255, 0), Color3.fromRGB(0, 0, 255),
+    Color3.fromRGB(255, 255, 0), Color3.fromRGB(255, 0, 255), Color3.fromRGB(0, 255, 255),
+    Color3.fromRGB(255, 255, 255), Color3.fromRGB(150, 150, 150), Color3.fromRGB(0, 0, 0),
+    Color3.fromRGB(255, 165, 0)
 }
 
 for i, col in ipairs(colors) do
@@ -222,18 +229,50 @@ for i, col in ipairs(colors) do
     
     cBtn.MouseButton1Click:Connect(function()
         currentColor = col
-        -- Меняем цвет уже существующих чамсов
         for character, list in pairs(activeChams) do
             for _, h in ipairs(list) do
-                if h and h.Parent then
-                    h.FillColor = currentColor
-                end
+                if h and h.Parent then h.FillColor = currentColor end
             end
         end
     end)
 end
 
--- Вкладка Credits
+-- ==========================================
+-- ВКЛАДКА PLAYER (NoClip)
+-- ==========================================
+local toggleNoclipBtn = Instance.new("TextButton")
+toggleNoclipBtn.Size = UDim2.new(1, 0, 0, 36)
+toggleNoclipBtn.Position = UDim2.new(0, 0, 0, 0)
+toggleNoclipBtn.BackgroundColor3 = Color3.fromRGB(36, 52, 88)
+toggleNoclipBtn.Text = "Noclip: OFF"
+toggleNoclipBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+toggleNoclipBtn.Font = Enum.Font.SourceSansBold
+toggleNoclipBtn.TextSize = 16
+toggleNoclipBtn.BorderSizePixel = 0
+toggleNoclipBtn.AutoLocalize = false
+toggleNoclipBtn.Parent = playerPage
+
+local noclipCorner = Instance.new("UICorner")
+noclipCorner.CornerRadius = UDim.new(0, 5)
+noclipCorner.Parent = toggleNoclipBtn
+
+local noclipInfoLabel = Instance.new("TextLabel")
+noclipInfoLabel.Size = UDim2.new(1, 0, 0, 40)
+noclipInfoLabel.Position = UDim2.new(0, 0, 0, 48)
+noclipInfoLabel.BackgroundTransparency = 1
+noclipInfoLabel.Text = "Включите, чтобы проходить сквозь стены и объекты."
+noclipInfoLabel.TextColor3 = Color3.fromRGB(150, 170, 210)
+noclipInfoLabel.Font = Enum.Font.SourceSans
+noclipInfoLabel.TextSize = 13
+noclipInfoLabel.TextWrapped = true
+noclipInfoLabel.TextXAlignment = Enum.TextXAlignment.Left
+noclipInfoLabel.AutoLocalize = false
+noclipInfoLabel.Parent = playerPage
+
+
+-- ==========================================
+-- ВКЛАДКА CREDITS
+-- ==========================================
 local creditsTitle = Instance.new("TextLabel")
 creditsTitle.Size = UDim2.new(1, 0, 0, 30)
 creditsTitle.Position = UDim2.new(0, 0, 0, 10)
@@ -258,16 +297,22 @@ creditsSub.Parent = creditsPage
 
 local function switchTab(page)
     functionsPage.Visible = (page == "functions")
+    playerPage.Visible = (page == "player")
     creditsPage.Visible = (page == "credits")
+    
     functionsTab.BackgroundColor3 = (page == "functions") and Color3.fromRGB(45, 70, 120) or Color3.fromRGB(36, 52, 88)
+    playerTab.BackgroundColor3 = (page == "player") and Color3.fromRGB(45, 70, 120) or Color3.fromRGB(36, 52, 88)
     creditsTab.BackgroundColor3 = (page == "credits") and Color3.fromRGB(45, 70, 120) or Color3.fromRGB(36, 52, 88)
 end
 
 functionsTab.MouseButton1Click:Connect(function() switchTab("functions") end)
+playerTab.MouseButton1Click:Connect(function() switchTab("player") end)
 creditsTab.MouseButton1Click:Connect(function() switchTab("credits") end)
 switchTab("functions")
 
--- Логика чамсов
+-- ==========================================
+-- ЛОГИКА ЧАМСОВ
+-- ==========================================
 local function clearChams(character)
     local list = activeChams[character]
     if list then
@@ -335,7 +380,61 @@ toggleChamsBtn.MouseButton1Click:Connect(function()
     refreshAll()
 end)
 
--- Перетаскивание окна
+-- ==========================================
+-- ЛОГИКА NOCLIP
+-- ==========================================
+local function setNoclipState(state)
+    noclipEnabled = state
+    
+    if noclipEnabled then
+        -- Если включено, подключаем цикл, который каждый кадр отключает коллизию
+        if not noclipConnection then
+            noclipConnection = RunService.Stepped:Connect(function()
+                if LocalPlayer.Character then
+                    for _, part in ipairs(LocalPlayer.Character:GetDescendants()) do
+                        if part:IsA("BasePart") then
+                            part.CanCollide = false
+                        end
+                    end
+                end
+            end)
+        end
+        toggleNoclipBtn.Text = "Noclip: ON"
+        toggleNoclipBtn.BackgroundColor3 = Color3.fromRGB(0, 150, 255)
+    else
+        -- Если выключено, отключаем цикл и возвращаем коллизию
+        if noclipConnection then
+            noclipConnection:Disconnect()
+            noclipConnection = nil
+        end
+        if LocalPlayer.Character then
+            for _, part in ipairs(LocalPlayer.Character:GetDescendants()) do
+                if part:IsA("BasePart") then
+                    part.CanCollide = true
+                end
+            end
+        end
+        toggleNoclipBtn.Text = "Noclip: OFF"
+        toggleNoclipBtn.BackgroundColor3 = Color3.fromRGB(36, 52, 88)
+    end
+end
+
+toggleNoclipBtn.MouseButton1Click:Connect(function()
+    setNoclipState(not noclipEnabled)
+end)
+
+-- При респавне персонажа, если NoClip был включен, нужно переприменить его (сбросить коллизию)
+LocalPlayer.CharacterAdded:Connect(function(character)
+    if noclipEnabled then
+        -- Ждем загрузки персонажа
+        task.wait(0.5) 
+        -- Цикл RunService.Stepped сам подхватит новые части
+    end
+end)
+
+-- ==========================================
+-- ПЕРЕТАСКИВАНИЕ ОКНА
+-- ==========================================
 local draggingWindow = false
 local dragStart = nil
 local startPos = nil
