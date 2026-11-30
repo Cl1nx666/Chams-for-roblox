@@ -1,18 +1,14 @@
 local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
-local RunService = game:GetService("RunService") -- Добавлено для NoClip
+local RunService = game:GetService("RunService")
 local LocalPlayer = Players.LocalPlayer
 
--- Переменные для чамсов
 local chamsEnabled = false
 local activeChams = {}
 local currentColor = Color3.fromRGB(0, 150, 255)
-
--- Переменные для NoClip
 local noclipEnabled = false
 local noclipConnection = nil
 
--- Создание GUI
 local screenGui = Instance.new("ScreenGui")
 screenGui.Name = "ChamsGui"
 screenGui.ResetOnSpawn = false
@@ -30,7 +26,6 @@ else
 end
 screenGui.Parent = guiParent
 
--- Основное окно (Синий стиль)
 local mainFrame = Instance.new("Frame")
 mainFrame.Name = "MainFrame"
 mainFrame.Size = UDim2.new(0, 440, 0, 280)
@@ -50,7 +45,6 @@ mainStroke.Thickness = 1
 mainStroke.Transparency = 0.5
 mainStroke.Parent = mainFrame
 
--- Заголовок
 local titleBar = Instance.new("Frame")
 titleBar.Name = "TitleBar"
 titleBar.Size = UDim2.new(1, 0, 0, 32)
@@ -90,7 +84,6 @@ local closeCorner = Instance.new("UICorner")
 closeCorner.CornerRadius = UDim.new(0, 4)
 closeCorner.Parent = closeButton
 
--- Вкладки
 local tabBar = Instance.new("Frame")
 tabBar.Size = UDim2.new(0, 110, 1, -40)
 tabBar.Position = UDim2.new(0, 8, 0, 40)
@@ -134,10 +127,9 @@ local function makeTabButton(text, order)
 end
 
 local functionsTab = makeTabButton("Functions", 1)
-local playerTab = makeTabButton("Player", 2) -- Новая вкладка
+local playerTab = makeTabButton("Player", 2)
 local creditsTab = makeTabButton("Credits", 3)
 
--- Страницы
 local functionsPage = Instance.new("Frame")
 functionsPage.Size = UDim2.new(1, -16, 1, -16)
 functionsPage.Position = UDim2.new(0, 8, 0, 8)
@@ -145,7 +137,6 @@ functionsPage.BackgroundTransparency = 1
 functionsPage.Visible = true
 functionsPage.Parent = contentFrame
 
--- Страница Player (для NoClip)
 local playerPage = Instance.new("Frame")
 playerPage.Size = UDim2.new(1, -16, 1, -16)
 playerPage.Position = UDim2.new(0, 8, 0, 8)
@@ -160,9 +151,6 @@ creditsPage.BackgroundTransparency = 1
 creditsPage.Visible = false
 creditsPage.Parent = contentFrame
 
--- ==========================================
--- ВКЛАДКА FUNCTIONS (Чамсы)
--- ==========================================
 local toggleChamsBtn = Instance.new("TextButton")
 toggleChamsBtn.Size = UDim2.new(1, 0, 0, 36)
 toggleChamsBtn.Position = UDim2.new(0, 0, 0, 0)
@@ -237,9 +225,6 @@ for i, col in ipairs(colors) do
     end)
 end
 
--- ==========================================
--- ВКЛАДКА PLAYER (NoClip)
--- ==========================================
 local toggleNoclipBtn = Instance.new("TextButton")
 toggleNoclipBtn.Size = UDim2.new(1, 0, 0, 36)
 toggleNoclipBtn.Position = UDim2.new(0, 0, 0, 0)
@@ -269,10 +254,6 @@ noclipInfoLabel.TextXAlignment = Enum.TextXAlignment.Left
 noclipInfoLabel.AutoLocalize = false
 noclipInfoLabel.Parent = playerPage
 
-
--- ==========================================
--- ВКЛАДКА CREDITS
--- ==========================================
 local creditsTitle = Instance.new("TextLabel")
 creditsTitle.Size = UDim2.new(1, 0, 0, 30)
 creditsTitle.Position = UDim2.new(0, 0, 0, 10)
@@ -310,9 +291,6 @@ playerTab.MouseButton1Click:Connect(function() switchTab("player") end)
 creditsTab.MouseButton1Click:Connect(function() switchTab("credits") end)
 switchTab("functions")
 
--- ==========================================
--- ЛОГИКА ЧАМСОВ
--- ==========================================
 local function clearChams(character)
     local list = activeChams[character]
     if list then
@@ -380,14 +358,10 @@ toggleChamsBtn.MouseButton1Click:Connect(function()
     refreshAll()
 end)
 
--- ==========================================
--- ЛОГИКА NOCLIP
--- ==========================================
 local function setNoclipState(state)
     noclipEnabled = state
     
     if noclipEnabled then
-        -- Если включено, подключаем цикл, который каждый кадр отключает коллизию
         if not noclipConnection then
             noclipConnection = RunService.Stepped:Connect(function()
                 if LocalPlayer.Character then
@@ -402,7 +376,6 @@ local function setNoclipState(state)
         toggleNoclipBtn.Text = "Noclip: ON"
         toggleNoclipBtn.BackgroundColor3 = Color3.fromRGB(0, 150, 255)
     else
-        -- Если выключено, отключаем цикл и возвращаем коллизию
         if noclipConnection then
             noclipConnection:Disconnect()
             noclipConnection = nil
@@ -423,18 +396,12 @@ toggleNoclipBtn.MouseButton1Click:Connect(function()
     setNoclipState(not noclipEnabled)
 end)
 
--- При респавне персонажа, если NoClip был включен, нужно переприменить его (сбросить коллизию)
 LocalPlayer.CharacterAdded:Connect(function(character)
     if noclipEnabled then
-        -- Ждем загрузки персонажа
         task.wait(0.5) 
-        -- Цикл RunService.Stepped сам подхватит новые части
     end
 end)
 
--- ==========================================
--- ПЕРЕТАСКИВАНИЕ ОКНА
--- ==========================================
 local draggingWindow = false
 local dragStart = nil
 local startPos = nil
